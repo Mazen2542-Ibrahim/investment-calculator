@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+
+<html lang="en" dir="ltr" data-theme="dark" style="background:#0a0a12">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Invest">
+<title>Investment Calculator</title>
+
+<style>
+/* ═══════════ TOKENS ═══════════ */
+:root {
+  --tint:        #6C63FF;
+  --tint-2:      #8B7FFF;
+  --tint-glow:   rgba(108,99,255,0.4);
+  --tint-soft:   rgba(108,99,255,0.14);
+  --green:       #30D158;
+  --green-soft:  rgba(48,209,88,0.13);
+  --orange:      #FF9F0A;
+  --glass-bg:       rgba(255,255,255,0.07);
+  --glass-heavy:    rgba(255,255,255,0.12);
+  --glass-border:   rgba(255,255,255,0.13);
+  --glass-hi:       rgba(255,255,255,0.26);
+  --glass-shadow:   rgba(0,0,0,0.5);
+  --t1: rgba(255,255,255,0.96);
+  --t2: rgba(255,255,255,0.55);
+  --t3: rgba(255,255,255,0.28);
+  --t4: rgba(255,255,255,0.10);
+  --sat: env(safe-area-inset-top,0px);
+  --sab: env(safe-area-inset-bottom,0px);
+  --sal: env(safe-area-inset-left,0px);
+  --sar: env(safe-area-inset-right,0px);
+}
+[data-theme="light"] {
+  --tint:        #5A50F0;
+  --tint-2:      #7B72FF;
+  --tint-glow:   rgba(90,80,240,0.22);
+  --tint-soft:   rgba(90,80,240,0.10);
+  --green:       #1AAF44;
+  --green-soft:  rgba(26,175,68,0.09);
+  --orange:      #D4820A;
+  --glass-bg:       rgba(255,255,255,0.58);
+  --glass-heavy:    rgba(255,255,255,0.78);
+  --glass-border:   rgba(255,255,255,0.92);
+  --glass-hi:       rgba(255,255,255,1);
+  --glass-shadow:   rgba(80,60,160,0.11);
+  --t1: rgba(12,10,30,0.92);
+  --t2: rgba(12,10,30,0.52);
+  --t3: rgba(12,10,30,0.28);
+  --t4: rgba(12,10,30,0.09);
+}
+
+/* ═══════════ RESET ═══════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html[lang="en"] body,html[lang="en"] input,html[lang="en"] button{font-family:-apple-system,'SF Pro Display','Helvetica Neue',sans-serif}
+html[lang="ar"] body,html[lang="ar"] input,html[lang="ar"] button{font-family:'Geeza Pro','Arabic UI Text','Noto Naskh Arabic',system-ui,sans-serif}
+html{height:100%;background:#0a0a12}
+[data-theme="light"] html,[data-theme="light"] body{background:#ede9ff !important}
+body{min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased;background:#0a0a12 !important;color:var(--t1);transition:background .3s,color .3s}
+[data-theme="light"] body{background:#ede9ff !important}
+
+/* ═══════════ BACKGROUND ═══════════ */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+[data-theme="dark"] .bg{background:#0a0a12}
+[data-theme="light"] .bg{background:#ede9ff}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);animation:drift 20s ease-in-out infinite}
+.orb:nth-child(1){width:400px;height:400px;top:-100px;left:-80px;animation-delay:0s}
+.orb:nth-child(2){width:320px;height:320px;top:35%;right:-90px;animation-delay:-8s;animation-duration:17s}
+.orb:nth-child(3){width:280px;height:280px;bottom:15%;left:5%;animation-delay:-14s;animation-duration:23s}
+.orb:nth-child(4){width:220px;height:220px;top:60%;left:45%;animation-delay:-5s;animation-duration:15s}
+[data-theme="dark"] .orb:nth-child(1){background:#2d0e6e;opacity:.75}
+[data-theme="dark"] .orb:nth-child(2){background:#0e2a6e;opacity:.65}
+[data-theme="dark"] .orb:nth-child(3){background:#063a1e;opacity:.6}
+[data-theme="dark"] .orb:nth-child(4){background:#4a1080;opacity:.7}
+[data-theme="light"] .orb:nth-child(1){background:#c0aaff;opacity:.45}
+[data-theme="light"] .orb:nth-child(2){background:#aac8ff;opacity:.4}
+[data-theme="light"] .orb:nth-child(3){background:#aaeecb;opacity:.35}
+[data-theme="light"] .orb:nth-child(4){background:#d4aaff;opacity:.45}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(28px,-18px) scale(1.04)}66%{transform:translate(-18px,28px) scale(.97)}}
+
+/* ═══════════ NAV BAR ═══════════ */
+.top-nav{
+  position:sticky;top:0;z-index:300;
+  padding-top:var(--sat);
+  height:calc(52px + var(--sat));
+  display:flex;align-items:center;justify-content:space-between;
+  padding-left:calc(16px + var(--sal));padding-right:calc(16px + var(--sar));
+  background:rgba(255,255,255,0.05);
+  border-bottom:.5px solid var(--glass-border);
+  backdrop-filter:saturate(160%) blur(24px);
+  -webkit-backdrop-filter:saturate(160%) blur(24px);
+}
+[data-theme="light"] .top-nav{background:rgba(255,255,255,0.5)}
+.nav-title{font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--t1)}
+.nav-actions{display:flex;gap:8px}
+.g-pill{height:30px;padding:0 13px;border-radius:15px;border:.5px solid var(--glass-hi);background:var(--glass-bg);color:var(--t1);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:5px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:all .15s}
+.g-pill svg{width:13px;height:13px}
+.g-pill:active{transform:scale(.94)}
+.g-icon-btn{width:32px;height:32px;border-radius:50%;border:.5px solid var(--glass-border);background:var(--glass-bg);color:var(--t1);display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:all .15s}
+.g-icon-btn svg{width:15px;height:15px}
+.g-icon-btn:active{transform:scale(.9)}
+
+/* ═══════════ TAB BAR (bottom) ═══════════ */
+.tab-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:300;
+  height:calc(56px + var(--sab));
+  padding-bottom:var(--sab);
+  display:flex;align-items:stretch;
+  background:rgba(10,10,18,0.82);
+  border-top:.5px solid var(--glass-border);
+  backdrop-filter:saturate(160%) blur(28px);
+  -webkit-backdrop-filter:saturate(160%) blur(28px);
+}
+[data-theme="light"] .tab-bar{background:rgba(230,225,255,0.82)}
+.tab-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;cursor:pointer;border:none;background:transparent;color:var(--t3);
+  font-size:10px;font-weight:600;letter-spacing:.02em;
+  transition:color .2s;padding-bottom:0;
+}
+html[lang="ar"] .tab-item{font-family:'Geeza Pro','Arabic UI Text',system-ui,sans-serif;font-size:11px}
+.tab-item svg{width:22px;height:22px;transition:transform .2s}
+.tab-item.active{color:var(--tint-2)}
+.tab-item.active svg{transform:scale(1.1)}
+
+/* ═══════════ SCROLL ROOT ═══════════ */
+.scroll-root{
+  position:relative;z-index:1;
+  min-height:calc(100dvh - 52px - var(--sat));
+  padding-bottom:calc(72px + var(--sab));
+}
+
+/* ═══════════ PAGES ═══════════ */
+.page{display:none;animation:pageIn .3s cubic-bezier(.22,1,.36,1)}
+.page.active{display:block}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══════════ HERO ═══════════ */
+.hero{padding:24px 22px 16px;animation:heroIn .55s cubic-bezier(.22,1,.36,1)}
+@keyframes heroIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.hero-tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--tint-2);margin-bottom:8px}
+html[lang="ar"] .hero-tag{letter-spacing:0;font-size:12px}
+.hero-tag::before{content:'';width:16px;height:2px;background:linear-gradient(90deg,var(--tint),transparent);border-radius:1px}
+html[dir="rtl"] .hero-tag::before{order:1;background:linear-gradient(270deg,var(--tint),transparent)}
+.hero-title{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--t1);margin-bottom:6px}
+html[lang="ar"] .hero-title{font-size:32px;letter-spacing:0}
+.hero-title .grad{background:linear-gradient(135deg,var(--tint-2),#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:14px;color:var(--t2);line-height:1.5}
+
+/* ═══════════ SECTION LABEL ═══════════ */
+.sec-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);padding:14px 22px 7px}
+html[lang="ar"] .sec-label{letter-spacing:0;font-size:12px;text-transform:none}
+
+/* ═══════════ GLASS CARD ═══════════ */
+.gcard{margin:0 16px 12px;background:var(--glass-bg);border:.5px solid var(--glass-border);border-radius:20px;overflow:hidden;backdrop-filter:blur(32px) saturate(150%);-webkit-backdrop-filter:blur(32px) saturate(150%);box-shadow:0 8px 32px var(--glass-shadow),inset 0 1px 0 var(--glass-hi)}
+
+/* ═══════════ INPUT ROWS ═══════════ */
+.grow{display:flex;align-items:center;min-height:56px;padding:10px 16px;gap:13px;position:relative}
+.grow+.grow::before{content:'';position:absolute;top:0;inset-inline-start:56px;inset-inline-end:0;height:.5px;background:var(--glass-border)}
+.row-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.row-icon svg{width:16px;height:16px;color:#fff}
+.ri-violet{background:linear-gradient(145deg,#7c3aed,#6C63FF)}
+.ri-sky{background:linear-gradient(145deg,#0284c7,#38bdf8)}
+.ri-emerald{background:linear-gradient(145deg,#059669,#34d399)}
+.row-label{font-size:16px;font-weight:500;color:var(--t1);flex:1;min-width:0}
+html[lang="ar"] .row-label{font-size:17px}
+.row-input{background:transparent;border:none;outline:none;font-size:17px;font-weight:500;color:var(--t2);text-align:end;width:130px;min-width:0;padding:0;-moz-appearance:textfield}
+.row-input:focus{color:var(--t1)}
+.row-input::placeholder{color:var(--t3)}
+.row-input::-webkit-inner-spin-button,.row-input::-webkit-outer-spin-button{-webkit-appearance:none}
+.row-unit{font-size:15px;color:var(--t3);padding-inline-start:5px;flex-shrink:0}
+.clr-btn{width:20px;height:20px;border-radius:50%;border:none;background:var(--t4);color:var(--t2);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0;opacity:0;pointer-events:none;transition:opacity .15s}
+.clr-btn svg{width:7px;height:7px}
+.grow.focused.has-value .clr-btn{opacity:1;pointer-events:all}
+
+/* Rate section */
+.rate-sec{padding:14px 16px 18px;position:relative}
+.rate-sec::before{content:'';position:absolute;top:0;inset-inline-start:56px;inset-inline-end:0;height:.5px;background:var(--glass-border)}
+.rate-hdr{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.rate-num-wrap{flex:1;display:flex;align-items:baseline;gap:3px}
+.rate-num{background:transparent;border:none;outline:none;font-size:38px;font-weight:700;letter-spacing:-.03em;color:var(--t1);width:80px;padding:0;-moz-appearance:textfield}
+html[lang="ar"] .rate-num{letter-spacing:0;font-size:34px}
+.rate-num::-webkit-inner-spin-button,.rate-num::-webkit-outer-spin-button{-webkit-appearance:none}
+.rate-pct{font-size:20px;font-weight:600;color:var(--t2)}
+.fbadge{display:inline-flex;align-items:center;padding:5px 12px;background:var(--glass-heavy);border:.5px solid var(--glass-hi);border-radius:20px;font-size:12px;font-weight:600;color:var(--t2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap}
+html[lang="ar"] .fbadge{font-size:13px}
+
+/* Slider */
+.sw{position:relative;height:28px;display:flex;align-items:center;cursor:pointer;touch-action:none;user-select:none}
+.st{position:absolute;inset-inline-start:0;width:100%;height:5px;background:var(--glass-heavy);border:.5px solid var(--glass-border);border-radius:3px;overflow:hidden;pointer-events:none}
+.sf{position:absolute;inset-inline-start:0;height:100%;background:linear-gradient(90deg,var(--tint),var(--tint-2));border-radius:3px;pointer-events:none;box-shadow:0 0 8px var(--tint-glow)}
+.sth{position:absolute;width:26px;height:26px;background:#fff;border-radius:50%;top:50%;margin-top:-13px;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35),0 0 0 2px rgba(255,255,255,.9);transition:transform .08s}
+html[dir="ltr"] .sth{transform:translateX(-50%);left:0}
+html[dir="rtl"] .sth{transform:translateX(50%);right:0;left:auto}
+.sw.dragging .sth{box-shadow:0 4px 16px rgba(0,0,0,.4),0 0 0 3px rgba(255,255,255,.9),0 0 20px var(--tint-glow)}
+html[dir="ltr"] .sw.dragging .sth{transform:translateX(-50%) scale(1.12)}
+html[dir="rtl"] .sw.dragging .sth{transform:translateX(50%)  scale(1.12)}
+
+/* ═══════════ CTA BUTTON ═══════════ */
+.cta-wrap{padding:18px 16px 0}
+.cta-btn{width:100%;height:54px;border:none;border-radius:16px;background:linear-gradient(135deg,var(--tint) 0%,#8B5CF6 50%,#60a5fa 100%);background-size:200% 200%;color:#fff;font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;box-shadow:0 4px 24px var(--tint-glow),0 1px 0 rgba(255,255,255,.2) inset;transition:opacity .15s,transform .12s;animation:gradShift 5s ease infinite}
+html[lang="ar"] .cta-btn{font-size:18px}
+@keyframes gradShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.cta-btn svg{width:18px;height:18px}
+.cta-btn:active{opacity:.82;transform:scale(.98)}
+
+/* ═══════════ RESULTS HEADER (charts/table page) ═══════════ */
+.result-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50vh;gap:12px;color:var(--t3)}
+.result-empty svg{width:48px;height:48px;opacity:.4}
+.result-empty p{font-size:15px;text-align:center;max-width:220px;line-height:1.5}
+
+/* KPI row */
+.kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:0 16px 12px}
+.kpi-glass{background:var(--glass-bg);border:.5px solid var(--glass-border);border-radius:18px;padding:16px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 4px 16px var(--glass-shadow),inset 0 1px 0 var(--glass-hi)}
+.kpi-glass.hi{background:linear-gradient(145deg,rgba(108,99,255,.22),rgba(96,165,250,.13));border-color:rgba(139,127,255,.38);box-shadow:0 4px 20px var(--tint-glow),inset 0 1px 0 rgba(160,150,255,.3)}
+.kpi-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);margin-bottom:9px}
+html[lang="ar"] .kpi-tag{letter-spacing:0;font-size:11px;text-transform:none}
+.kpi-glass.hi .kpi-tag{color:var(--tint-2)}
+.kpi-cur{font-size:11px;color:var(--t3);margin-bottom:3px}
+.kpi-glass.hi .kpi-cur{color:rgba(139,127,255,.7)}
+.kpi-val{font-size:22px;font-weight:700;letter-spacing:-.025em;color:var(--t1)}
+html[lang="ar"] .kpi-val{letter-spacing:0}
+.kpi-glass.hi .kpi-val{background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+/* ═══════════ CHART CARDS ═══════════ */
+.chart-card{margin:0 16px 12px;background:var(--glass-bg);border:.5px solid var(--glass-border);border-radius:20px;overflow:hidden;backdrop-filter:blur(32px) saturate(150%);-webkit-backdrop-filter:blur(32px) saturate(150%);box-shadow:0 6px 28px var(--glass-shadow),inset 0 1px 0 var(--glass-hi);padding:16px 16px 12px}
+.ct-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.ct-title{font-size:13px;font-weight:700;color:var(--t1);letter-spacing:-.01em}
+html[lang="ar"] .ct-title{font-size:14px}
+.ct-sub{font-size:11px;color:var(--t3);margin-bottom:14px}
+html[lang="ar"] .ct-sub{font-size:12px}
+.legend{display:flex;align-items:center;gap:12px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:var(--t2)}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.chart-wrap{position:relative;width:100%;touch-action:none}
+canvas{display:block;width:100% !important}
+
+/* Tooltip */
+.ctip{position:absolute;background:rgba(20,16,40,0.92);border:.5px solid var(--glass-hi);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:11px;padding:9px 13px;font-size:12px;color:var(--t1);pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5);transform:translateX(-50%);z-index:20;text-align:center;min-width:90px}
+[data-theme="light"] .ctip{background:rgba(255,255,255,.92);color:#0c0a1e}
+.ctip.on{opacity:1}
+.ctip-yr{font-size:10px;color:var(--t3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}
+.ctip-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:600;margin-bottom:2px}
+.ctip-row:last-child{margin-bottom:0}
+.ctip-label{font-weight:400;color:var(--t2);font-size:11px}
+.ctip-v.purple{color:var(--tint-2)}
+.ctip-v.green{color:var(--green)}
+.ctip-v.orange{color:var(--orange)}
+
+/* Donut */
+.donut-layout{display:flex;align-items:center;gap:20px}
+.donut-cnv-wrap{flex-shrink:0;position:relative;width:130px;height:130px}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.donut-pct{font-size:24px;font-weight:700;color:var(--t1);letter-spacing:-.02em;line-height:1}
+.donut-pct-sub{font-size:10px;color:var(--t3);margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+html[lang="ar"] .donut-pct-sub{letter-spacing:0}
+.donut-stats{flex:1;display:flex;flex-direction:column;gap:12px}
+.dstat-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t3);margin-bottom:2px}
+html[lang="ar"] .dstat-lbl{letter-spacing:0;font-size:11px;text-transform:none}
+.dstat-val{font-size:16px;font-weight:700;letter-spacing:-.02em;color:var(--t1)}
+html[lang="ar"] .dstat-val{letter-spacing:0}
+.dstat-cur{font-size:10px;color:var(--t3)}
+
+/* ═══════════ TABLE PAGE ═══════════ */
+.table-glass{margin:0 16px 12px;background:var(--glass-bg);border:.5px solid var(--glass-border);border-radius:20px;overflow:hidden;backdrop-filter:blur(28px) saturate(140%);-webkit-backdrop-filter:blur(28px) saturate(140%);box-shadow:0 4px 20px var(--glass-shadow),inset 0 1px 0 var(--glass-hi)}
+.table-hdr{padding:12px 16px;display:flex;align-items:center;gap:8px;border-bottom:.5px solid var(--glass-border)}
+.table-hdr svg{width:14px;height:14px;color:var(--tint-2);flex-shrink:0}
+.table-hdr-txt{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--t2)}
+html[lang="ar"] .table-hdr-txt{letter-spacing:0;font-size:13px;text-transform:none}
+table{width:100%;border-collapse:collapse}
+thead th{padding:9px 16px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);text-align:end;border-bottom:.5px solid var(--glass-border)}
+html[lang="ar"] thead th{letter-spacing:0}
+thead th:first-child{text-align:start}
+tbody tr{border-bottom:.5px solid var(--glass-border)}
+tbody tr:last-child{border-bottom:none}
+tbody tr:active{background:rgba(255,255,255,.04)}
+tbody td{padding:12px 16px;font-size:14px;text-align:end;color:var(--t1)}
+tbody td:first-child{text-align:start;font-size:13px;font-weight:600;color:var(--t2)}
+.gpill{display:inline-flex;align-items:center;background:var(--green-soft);color:var(--green);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600}
+.spacer{height:16px}
+</style>
+
+</head>
+<body style="background:#0a0a12">
+
+<!-- BG ORBS -->
+
+<div class="bg">
+  <div class="orb"></div><div class="orb"></div>
+  <div class="orb"></div><div class="orb"></div>
+</div>
+
+<!-- TOP NAV -->
+
+<nav class="top-nav">
+  <span class="nav-title" id="txt-nav">Calculator</span>
+  <div class="nav-actions">
+    <button class="g-pill" onclick="toggleLang()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span id="langLabel">عربي</span>
+    </button>
+    <button class="g-icon-btn" onclick="toggleTheme()">
+      <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+  </div>
+</nav>
+
+<div class="scroll-root">
+
+<!-- PAGE: CALCULATOR -->
+
+<div class="page active" id="pg-calc">
+  <div class="hero">
+    <div class="hero-tag" id="txt-tag">Financial Tool</div>
+    <h1 class="hero-title"><span id="txt-h1a">Investment</span><br><span class="grad" id="txt-h1b">Calculator</span></h1>
+    <p class="hero-sub" id="txt-sub">Compound interest · Arabic &amp; English</p>
+  </div>
+
+  <div class="sec-label" id="txt-sec-params">Parameters</div>
+  <div class="gcard">
+    <!-- Amount -->
+    <div class="grow has-value" id="amountWrap">
+      <div class="row-icon ri-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      <span class="row-label" id="txt-lbl-amt">Amount</span>
+      <button class="clr-btn" onmousedown="clearField('amountWrap','amount')" type="button"><svg viewBox="0 0 10 10" fill="none"><line x1="1.5" y1="1.5" x2="8.5" y2="8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="8.5" y1="1.5" x2="1.5" y2="8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <input class="row-input" type="number" id="amount" value="25000" inputmode="decimal" placeholder="0" oninput="toggleClear('amountWrap','amount')" onfocus="focusWrap('amountWrap')" onblur="blurWrap('amountWrap')">
+      <span class="row-unit" id="txt-sar">SAR</span>
+    </div>
+    <!-- Duration -->
+    <div class="grow has-value" id="yearsWrap">
+      <div class="row-icon ri-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+      <span class="row-label" id="txt-lbl-dur">Duration</span>
+      <button class="clr-btn" onmousedown="clearField('yearsWrap','years')" type="button"><svg viewBox="0 0 10 10" fill="none"><line x1="1.5" y1="1.5" x2="8.5" y2="8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="8.5" y1="1.5" x2="1.5" y2="8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <input class="row-input" type="number" id="years" value="5" inputmode="numeric" placeholder="0" oninput="toggleClear('yearsWrap','years')" onfocus="focusWrap('yearsWrap')" onblur="blurWrap('yearsWrap')">
+      <span class="row-unit" id="txt-yrs">yrs</span>
+    </div>
+    <!-- Rate -->
+    <div class="rate-sec">
+      <div class="rate-hdr">
+        <div class="row-icon ri-emerald"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+        <div class="rate-num-wrap">
+          <input class="rate-num" type="number" id="rateInput" value="4.3" min="0.1" max="99" step="0.1" inputmode="decimal" oninput="syncRate()">
+          <span class="rate-pct">%</span>
+        </div>
+        <span class="fbadge" id="txt-annual">Annual</span>
+      </div>
+      <div class="sw" id="sliderWrap">
+        <div class="st"><div class="sf" id="sFill"></div></div>
+        <div class="sth" id="sThumb"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cta-wrap">
+    <button class="cta-btn" onclick="calculate()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      <span id="txt-btn">Calculate Return</span>
+    </button>
+  </div>
+</div>
+
+<!-- PAGE: CHARTS -->
+
+<div class="page" id="pg-charts">
+  <div id="charts-empty" class="result-empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+    <p id="txt-charts-empty">Run the calculator first to see your charts</p>
+  </div>
+  <div id="charts-content" style="display:none">
+    <div class="spacer"></div>
+    <div class="kpi-row">
+      <div class="kpi-glass hi">
+        <div class="kpi-tag" id="txt-kpi-p">Total Profit</div>
+        <div class="kpi-cur" id="txt-kpi-s1">SAR</div>
+        <div class="kpi-val" id="c-profit">—</div>
+      </div>
+      <div class="kpi-glass">
+        <div class="kpi-tag" id="txt-kpi-f">Final Amount</div>
+        <div class="kpi-cur" id="txt-kpi-s2">SAR</div>
+        <div class="kpi-val" id="c-final">—</div>
+      </div>
+    </div>
+    <div class="sec-label" id="txt-sec-growth">Growth Over Time</div>
+    <div class="chart-card">
+      <div class="ct-hdr">
+        <span class="ct-title" id="txt-c1-title">Balance Curve</span>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:var(--tint-2)"></div><span id="txt-l-bal">Balance</span></div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div><span id="txt-l-prof">Profit</span></div>
+        </div>
+      </div>
+      <div class="ct-sub" id="txt-c1-sub">Tap bars to explore each year</div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="cvArea" height="200"></canvas>
+        <div class="ctip" id="tipArea">
+          <div class="ctip-yr" id="ta-yr"></div>
+          <div class="ctip-row"><span class="ctip-label" id="txt-ta-bal">Balance</span><span class="ctip-v purple" id="ta-bal"></span></div>
+          <div class="ctip-row"><span class="ctip-label" id="txt-ta-prof">Profit</span><span class="ctip-v green" id="ta-prof"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec-label" id="txt-sec-bars">Annual Breakdown</div>
+    <div class="chart-card">
+      <div class="ct-hdr">
+        <span class="ct-title" id="txt-c2-title">Principal vs Earnings</span>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:var(--tint)"></div><span id="txt-l-prin">Principal</span></div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div><span id="txt-l-earn">Earnings</span></div>
+        </div>
+      </div>
+      <div class="ct-sub" id="txt-c2-sub">Cumulative growth shown per year</div>
+      <div class="chart-wrap" style="height:180px">
+        <canvas id="cvBar" height="180"></canvas>
+        <div class="ctip" id="tipBar">
+          <div class="ctip-yr" id="tb-yr"></div>
+          <div class="ctip-row"><span class="ctip-label" id="txt-tb-prin">Principal</span><span class="ctip-v purple" id="tb-prin"></span></div>
+          <div class="ctip-row"><span class="ctip-label" id="txt-tb-earn">Earnings</span><span class="ctip-v green" id="tb-earn"></span></div>
+          <div class="ctip-row"><span class="ctip-label" id="txt-tb-tot">Total</span><span class="ctip-v orange" id="tb-tot"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec-label" id="txt-sec-split">Portfolio Split</div>
+    <div class="chart-card">
+      <div class="ct-hdr">
+        <span class="ct-title" id="txt-c3-title">Principal vs Return</span>
+      </div>
+      <div class="ct-sub" id="txt-c3-sub">Total return relative to initial investment</div>
+      <div class="donut-layout">
+        <div class="donut-cnv-wrap">
+          <canvas id="cvDonut" width="130" height="130"></canvas>
+          <div class="donut-center">
+            <div class="donut-pct" id="donutPct">—</div>
+            <div class="donut-pct-sub" id="txt-donut-sub">Return</div>
+          </div>
+        </div>
+        <div class="donut-stats">
+          <div>
+            <div class="dstat-lbl" id="txt-ds-p">Principal</div>
+            <div style="display:flex;align-items:baseline;gap:3px">
+              <span class="dstat-cur" id="txt-ds-s1">SAR</span>
+              <span class="dstat-val" id="ds-prin">—</span>
+            </div>
+          </div>
+          <div>
+            <div class="dstat-lbl" id="txt-ds-profit">Total Profit</div>
+            <div style="display:flex;align-items:baseline;gap:3px">
+              <span class="dstat-cur" id="txt-ds-s2">SAR</span>
+              <span class="dstat-val" style="color:var(--green)" id="ds-profit">—</span>
+            </div>
+          </div>
+          <div>
+            <div class="dstat-lbl" id="txt-ds-total">Final Value</div>
+            <div style="display:flex;align-items:baseline;gap:3px">
+              <span class="dstat-cur" id="txt-ds-s3">SAR</span>
+              <span class="dstat-val" style="color:var(--tint-2)" id="ds-total">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+  </div>
+</div>
+
+<!-- PAGE: TABLE -->
+
+<div class="page" id="pg-table">
+  <div id="table-empty" class="result-empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+    <p id="txt-table-empty">Run the calculator first to see the table</p>
+  </div>
+  <div id="table-content" style="display:none">
+    <div class="spacer"></div>
+    <div class="kpi-row">
+      <div class="kpi-glass hi">
+        <div class="kpi-tag" id="txt-kpi-p2">Total Profit</div>
+        <div class="kpi-cur" id="txt-kpi-s3">SAR</div>
+        <div class="kpi-val" id="t-profit">—</div>
+      </div>
+      <div class="kpi-glass">
+        <div class="kpi-tag" id="txt-kpi-f2">Final Amount</div>
+        <div class="kpi-cur" id="txt-kpi-s4">SAR</div>
+        <div class="kpi-val" id="t-final">—</div>
+      </div>
+    </div>
+    <div class="sec-label" id="txt-sec-tbl">Year-by-Year</div>
+    <div class="table-glass">
+      <div class="table-hdr">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <span class="table-hdr-txt" id="txt-tbl-title">Detailed Breakdown</span>
+      </div>
+      <table>
+        <thead><tr>
+          <th id="txt-th-y">Year</th>
+          <th id="txt-th-p">Profit</th>
+          <th id="txt-th-b">Balance</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="spacer"></div>
+  </div>
+</div>
+
+</div><!-- /scroll-root -->
+
+<!-- BOTTOM TAB BAR -->
+
+<nav class="tab-bar">
+  <button class="tab-item active" id="tab-calc" onclick="switchTab('calc')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+    <span id="txt-tab-calc">Calculate</span>
+  </button>
+  <button class="tab-item" id="tab-charts" onclick="switchTab('charts')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+    <span id="txt-tab-charts">Charts</span>
+  </button>
+  <button class="tab-item" id="tab-table" onclick="switchTab('table')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+    <span id="txt-tab-table">Table</span>
+  </button>
+</nav>
+
+<script>
+/* ─── TRANSLATIONS ─── */
+const T = {
+  en: {
+    nav:'Calculator', tag:'Financial Tool', h1a:'Investment', h1b:'Calculator',
+    sub:'Compound interest · Arabic & English',
+    secParams:'Parameters', lblAmt:'Amount', lblDur:'Duration',
+    annual:'Annual', sar:'SAR', yrs:'yrs', btn:'Calculate Return',
+    tabCalc:'Calculate', tabCharts:'Charts', tabTable:'Table',
+    chartsEmpty:'Run the calculator first to see your charts',
+    tableEmpty:'Run the calculator first to see the table',
+    kpiP:'Total Profit', kpiF:'Final Amount',
+    secGrowth:'Growth Over Time', secBars:'Annual Breakdown', secSplit:'Portfolio Split',
+    secTbl:'Year-by-Year',
+    c1:'Balance Curve', c1sub:'Tap to explore each year',
+    c2:'Principal vs Earnings', c2sub:'Cumulative growth per year',
+    c3:'Principal vs Return', c3sub:'Total return on initial investment',
+    lBal:'Balance', lProf:'Profit', lPrin:'Principal', lEarn:'Earnings',
+    taBal:'Balance', taProf:'Profit',
+    tbPrin:'Principal', tbEarn:'Earnings', tbTot:'Total',
+    donutSub:'Return',
+    dsPrin:'Principal', dsProfit:'Total Profit', dsTotal:'Final Value',
+    tblTitle:'Detailed Breakdown',
+    thY:'Year', thP:'Profit', thB:'Balance',
+    rowY: i => 'Year ' + i,
+    langLabel:'عربي',
+  },
+  ar: {
+    nav:'الحاسبة', tag:'أداة مالية', h1a:'حاسبة', h1b:'الاستثمار',
+    sub:'فائدة مركبة · عربي وإنجليزي',
+    secParams:'المُدخلات', lblAmt:'المبلغ', lblDur:'المدة',
+    annual:'سنوي', sar:'ر.س', yrs:'سنة', btn:'احسب العائد',
+    tabCalc:'الحساب', tabCharts:'الرسوم', tabTable:'الجدول',
+    chartsEmpty:'قم بالحساب أولاً لعرض الرسوم البيانية',
+    tableEmpty:'قم بالحساب أولاً لعرض الجدول',
+    kpiP:'إجمالي الربح', kpiF:'المبلغ النهائي',
+    secGrowth:'النمو عبر الزمن', secBars:'تفاصيل سنوية', secSplit:'توزيع المحفظة',
+    secTbl:'تفصيل سنوي',
+    c1:'منحنى الرصيد', c1sub:'اضغط لاستكشاف كل سنة',
+    c2:'رأس المال مقابل الأرباح', c2sub:'النمو التراكمي سنة بسنة',
+    c3:'رأس المال مقابل العائد', c3sub:'العائد الإجمالي على الاستثمار',
+    lBal:'الرصيد', lProf:'الربح', lPrin:'رأس المال', lEarn:'الأرباح',
+    taBal:'الرصيد', taProf:'الربح',
+    tbPrin:'رأس المال', tbEarn:'الأرباح', tbTot:'الإجمالي',
+    donutSub:'العائد',
+    dsPrin:'رأس المال', dsProfit:'إجمالي الربح', dsTotal:'القيمة النهائية',
+    tblTitle:'تفاصيل تفصيلية',
+    thY:'السنة', thP:'الربح', thB:'الرصيد',
+    rowY: i => 'سنة ' + i,
+    langLabel:'English',
+  }
+};
+
+let lang='en', theme='dark', calcDone=false;
+let CD=null;
+
+/* ─── TAB SWITCHING ─── */
+let activeTab='calc';
+function switchTab(t){
+  document.getElementById('pg-'+activeTab).classList.remove('active');
+  document.getElementById('tab-'+activeTab).classList.remove('active');
+  activeTab=t;
+  document.getElementById('pg-'+t).classList.add('active');
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('txt-nav').textContent =
+    t==='calc'?T[lang].nav:t==='charts'?T[lang].secGrowth.split(' ')[0]:T[lang].secTbl;
+  if(t==='charts' && CD){ setTimeout(function(){ drawArea(CD); drawBar(CD); drawDonut(CD); },60); }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ─── LANG + THEME ─── */
+function applyLang(l){
+  lang=l;
+  var t=T[l], html=document.documentElement;
+  html.lang=l; html.dir=l==='ar'?'rtl':'ltr';
+  var m={
+    'txt-nav':t.nav,'txt-tag':t.tag,'txt-h1a':t.h1a,'txt-h1b':t.h1b,'txt-sub':t.sub,
+    'txt-sec-params':t.secParams,'txt-lbl-amt':t.lblAmt,'txt-lbl-dur':t.lblDur,
+    'txt-annual':t.annual,'txt-sar':t.sar,'txt-yrs':t.yrs,'txt-btn':t.btn,
+    'txt-tab-calc':t.tabCalc,'txt-tab-charts':t.tabCharts,'txt-tab-table':t.tabTable,
+    'txt-charts-empty':t.chartsEmpty,'txt-table-empty':t.tableEmpty,
+    'txt-kpi-p':t.kpiP,'txt-kpi-f':t.kpiF,'txt-kpi-p2':t.kpiP,'txt-kpi-f2':t.kpiF,
+    'txt-kpi-s1':t.sar,'txt-kpi-s2':t.sar,'txt-kpi-s3':t.sar,'txt-kpi-s4':t.sar,
+    'txt-sec-growth':t.secGrowth,'txt-sec-bars':t.secBars,'txt-sec-split':t.secSplit,'txt-sec-tbl':t.secTbl,
+    'txt-c1-title':t.c1,'txt-c1-sub':t.c1sub,'txt-c2-title':t.c2,'txt-c2-sub':t.c2sub,'txt-c3-title':t.c3,'txt-c3-sub':t.c3sub,
+    'txt-l-bal':t.lBal,'txt-l-prof':t.lProf,'txt-l-prin':t.lPrin,'txt-l-earn':t.lEarn,
+    'txt-ta-bal':t.taBal,'txt-ta-prof':t.taProf,
+    'txt-tb-prin':t.tbPrin,'txt-tb-earn':t.tbEarn,'txt-tb-tot':t.tbTot,
+    'txt-donut-sub':t.donutSub,
+    'txt-ds-p':t.dsPrin,'txt-ds-profit':t.dsProfit,'txt-ds-total':t.dsTotal,
+    'txt-ds-s1':t.sar,'txt-ds-s2':t.sar,'txt-ds-s3':t.sar,
+    'txt-tbl-title':t.tblTitle,'txt-th-y':t.thY,'txt-th-p':t.thP,'txt-th-b':t.thB,
+    'langLabel':t.langLabel,
+  };
+  for(var id in m){var el=document.getElementById(id);if(el)el.textContent=m[id];}
+  if(CD){
+    renderTable(CD);
+    if(activeTab==='charts'){setTimeout(function(){drawArea(CD);drawBar(CD);drawDonut(CD);},60);}
+  }
+  updateSlider(parseFloat(document.getElementById('rateInput').value)||4.3);
+}
+function toggleLang(){applyLang(lang==='en'?'ar':'en');}
+function toggleTheme(){
+  theme=theme==='dark'?'light':'dark';
+  var bg=theme==='dark'?'#0a0a12':'#ede9ff';
+  document.documentElement.setAttribute('data-theme',theme);
+  document.documentElement.style.background=bg;
+  document.body.style.background=bg;
+  document.getElementById('iconMoon').style.display=theme==='dark'?'block':'none';
+  document.getElementById('iconSun').style.display=theme==='light'?'block':'none';
+  if(CD&&activeTab==='charts'){setTimeout(function(){drawArea(CD);drawBar(CD);drawDonut(CD);},80);}
+}
+
+/* ─── SLIDER ─── */
+var SM=0.1,SX=20;
+function updateSlider(v){
+  var pct=Math.min(100,Math.max(0,(v-SM)/(SX-SM)*100));
+  var rtl=document.documentElement.dir==='rtl';
+  document.getElementById('sFill').style.width=pct+'%';
+  var th=document.getElementById('sThumb');
+  if(rtl){th.style.right=pct+'%';th.style.left='auto';}
+  else{th.style.left=pct+'%';th.style.right='auto';}
+}
+function syncRate(){var v=parseFloat(document.getElementById('rateInput').value);if(!isNaN(v))updateSlider(Math.min(Math.max(v,SM),SX));}
+(function(){
+  var w=document.getElementById('sliderWrap'); var drag=false;
+  function gv(e){
+    var r=w.getBoundingClientRect(),cx=e.touches?e.touches[0].clientX:e.clientX;
+    var p=(cx-r.left)/r.width;
+    if(document.documentElement.dir==='rtl')p=1-p;
+    return +(SM+Math.min(1,Math.max(0,p))*(SX-SM)).toFixed(1);
+  }
+  function go(e){var v=gv(e);document.getElementById('rateInput').value=v;updateSlider(v);}
+  w.addEventListener('mousedown',function(e){e.preventDefault();drag=true;w.classList.add('dragging');go(e);});
+  w.addEventListener('touchstart',function(e){drag=true;w.classList.add('dragging');go(e);},{passive:true});
+  window.addEventListener('mousemove',function(e){if(drag)go(e);});
+  window.addEventListener('touchmove',function(e){if(drag)go(e);},{passive:true});
+  window.addEventListener('mouseup',function(){drag=false;w.classList.remove('dragging');});
+  window.addEventListener('touchend',function(){drag=false;w.classList.remove('dragging');});
+})();
+
+/* ─── CLEAR ─── */
+function toggleClear(wid,iid){document.getElementById(wid).classList.toggle('has-value',document.getElementById(iid).value!=='');}
+function focusWrap(id){document.getElementById(id).classList.add('focused');}
+function blurWrap(id){document.getElementById(id).classList.remove('focused');}
+function clearField(wid,iid){document.getElementById(iid).value='';document.getElementById(wid).classList.remove('has-value');document.getElementById(iid).focus();}
+
+/* ─── FORMAT ─── */
+function fmt(n){return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtK(n){return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':Math.round(n).toLocaleString();}
+
+/* ─── CALCULATE ─── */
+function calculate(){
+  var yrs=parseInt(document.getElementById('years').value)||0;
+  var ini=parseFloat(document.getElementById('amount').value)||0;
+  var amt=ini;
+  var rate=parseFloat(document.getElementById('rateInput').value)/100;
+  if(yrs<=0||amt<=0||isNaN(rate))return;
+  var t=T[lang]; var tp=0;
+  var bals=[],profs=[],labels=[];
+  for(var i=1;i<=yrs;i++){
+    var p=amt*rate; tp+=p; amt+=p;
+    bals.push(amt); profs.push(p); labels.push(t.rowY(i));
+  }
+  CD={bals:bals,profs:profs,labels:labels,ini:ini,tp:tp,final:amt};
+
+  ['c-profit','t-profit'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=fmt(tp);});
+  ['c-final','t-final'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=fmt(amt);});
+
+  document.getElementById('donutPct').textContent=Math.round((tp/ini)*100)+'%';
+  document.getElementById('ds-prin').textContent=fmt(ini);
+  document.getElementById('ds-profit').textContent=fmt(tp);
+  document.getElementById('ds-total').textContent=fmt(amt);
+
+  renderTable(CD);
+
+  document.getElementById('charts-empty').style.display='none';
+  document.getElementById('charts-content').style.display='block';
+  document.getElementById('table-empty').style.display='none';
+  document.getElementById('table-content').style.display='block';
+
+  switchTab('charts');
+  setTimeout(function(){drawArea(CD);drawBar(CD);drawDonut(CD);},120);
+}
+
+function renderTable(d){
+  var t=T[lang]; var tbody=document.getElementById('tbody'); tbody.innerHTML='';
+  for(var i=0;i<d.bals.length;i++){
+    tbody.innerHTML+='<tr><td>'+(d.labels[i]||t.rowY(i+1))+'</td><td><span class="gpill">+'+fmt(d.profs[i])+'</span></td><td>'+fmt(d.bals[i])+'</td></tr>';
+  }
+}
+
+/* ─── CHART HELPERS ─── */
+function isDark(){return document.documentElement.getAttribute('data-theme')==='dark';}
+
+/* ─── AREA CHART ─── */
+function drawArea(d){
+  var cv=document.getElementById('cvArea');
+  var dpr=window.devicePixelRatio||1;
+  var W=cv.parentElement.clientWidth, H=200;
+  cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px';
+  var ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+  var dark=isDark();
+  var P={t:20,r:16,b:36,l:16};
+  var cw=W-P.l-P.r, ch=H-P.t-P.b;
+  var n=d.bals.length;
+  var maxV=Math.max.apply(null,d.bals)*1.08;
+  var X=function(i){return P.l+(i/(n-1||1))*cw;};
+  var Y=function(v){return P.t+ch*(1-v/maxV);};
+
+  ctx.clearRect(0,0,W,H);
+
+  var gridC=dark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)';
+  var labelC=dark?'rgba(255,255,255,0.35)':'rgba(0,0,0,0.35)';
+  ctx.font='10px -apple-system,sans-serif';
+  ctx.fillStyle=labelC;
+  for(var g=1;g<=4;g++){
+    var v=(maxV/4)*g, y=Y(v);
+    ctx.strokeStyle=gridC; ctx.lineWidth=0.5;
+    ctx.beginPath(); ctx.moveTo(P.l,y); ctx.lineTo(W-P.r,y); ctx.stroke();
+    ctx.textAlign='start';
+    ctx.fillText(fmtK(v), P.l+2, y-3);
+  }
+
+  if(n<2)return;
+
+  var cp=0; var cumP=d.profs.map(function(p){cp+=p;return cp;});
+
+  var purple=dark?'#8B7FFF':'#6C63FF';
+  var green=dark?'#30D158':'#1AAF44';
+
+  var g1=ctx.createLinearGradient(0,P.t,0,H);
+  g1.addColorStop(0,dark?'rgba(108,99,255,0.32)':'rgba(90,80,240,0.2)');
+  g1.addColorStop(1,dark?'rgba(108,99,255,0.02)':'rgba(90,80,240,0.01)');
+  ctx.beginPath(); ctx.moveTo(X(0),Y(d.bals[0]));
+  for(var i=1;i<n;i++) ctx.lineTo(X(i),Y(d.bals[i]));
+  ctx.lineTo(X(n-1),Y(0)); ctx.lineTo(X(0),Y(0)); ctx.closePath();
+  ctx.fillStyle=g1; ctx.fill();
+
+  var g2=ctx.createLinearGradient(0,P.t,0,H);
+  g2.addColorStop(0,dark?'rgba(48,209,88,0.38)':'rgba(26,175,68,0.25)');
+  g2.addColorStop(1,dark?'rgba(48,209,88,0.02)':'rgba(26,175,68,0.01)');
+  ctx.beginPath(); ctx.moveTo(X(0),Y(cumP[0]));
+  for(var i=1;i<n;i++) ctx.lineTo(X(i),Y(cumP[i]));
+  ctx.lineTo(X(n-1),Y(0)); ctx.lineTo(X(0),Y(0)); ctx.closePath();
+  ctx.fillStyle=g2; ctx.fill();
+
+  ctx.beginPath(); ctx.moveTo(X(0),Y(d.bals[0]));
+  for(var i=1;i<n;i++) ctx.lineTo(X(i),Y(d.bals[i]));
+  ctx.strokeStyle=purple; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.stroke();
+
+  ctx.beginPath(); ctx.moveTo(X(0),Y(cumP[0]));
+  for(var i=1;i<n;i++) ctx.lineTo(X(i),Y(cumP[i]));
+  ctx.strokeStyle=green; ctx.lineWidth=2; ctx.stroke();
+
+  for(var i=0;i<n;i++){
+    ctx.beginPath(); ctx.arc(X(i),Y(d.bals[i]),3.5,0,Math.PI*2);
+    ctx.fillStyle=purple; ctx.fill();
+    ctx.strokeStyle=dark?'rgba(10,10,18,0.8)':'rgba(237,233,255,0.8)';
+    ctx.lineWidth=1.5; ctx.stroke();
+  }
+
+  ctx.fillStyle=labelC; ctx.font='10px -apple-system,sans-serif'; ctx.textAlign='center';
+  var step=n<=10?1:Math.ceil(n/8);
+  for(var i=0;i<n;i+=step) ctx.fillText(d.labels[i]||('Y'+(i+1)), X(i), H-8);
+
+  setupTip(cv,document.getElementById('tipArea'),n,X,Y,d,{
+    yr:'ta-yr',
+    rows:[
+      {label:'txt-ta-bal', val:'ta-bal', cls:'purple', fn:function(i){return fmtK(d.bals[i]);}},
+      {label:'txt-ta-prof',val:'ta-prof',cls:'green',  fn:function(i){return '+'+fmtK(d.profs[i]);}},
+    ]
+  });
+}
+
+/* ─── BAR CHART ─── */
+function drawBar(d){
+  var cv=document.getElementById('cvBar');
+  var dpr=window.devicePixelRatio||1;
+  var W=cv.parentElement.clientWidth, H=180;
+  cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px';
+  var ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+  var dark=isDark();
+  var P={t:14,r:16,b:36,l:16};
+  var cw=W-P.l-P.r, ch=H-P.t-P.b;
+  var n=d.bals.length;
+  var maxV=Math.max.apply(null,d.bals)*1.06;
+  var gap=cw/n;
+  var bw=Math.min(36,gap*0.65);
+  var purple=dark?'#6C63FF':'#5A50F0';
+  var green=dark?'#30D158':'#1AAF44';
+  var labelC=dark?'rgba(255,255,255,0.35)':'rgba(0,0,0,0.35)';
+
+  ctx.clearRect(0,0,W,H);
+
+  ctx.strokeStyle=dark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)'; ctx.lineWidth=0.5;
+  for(var g=1;g<=3;g++){
+    var y=P.t+(ch/3)*g;
+    ctx.beginPath(); ctx.moveTo(P.l,y); ctx.lineTo(W-P.r,y); ctx.stroke();
+  }
+
+  var cumP=0;
+  for(var i=0;i<n;i++){
+    cumP+=d.profs[i];
+    var cx2=P.l+gap*i+gap/2, x=cx2-bw/2;
+    var totalH=(d.bals[i]/maxV)*ch;
+    var profH=(cumP/maxV)*ch;
+    var prinH=totalH-profH;
+    var by=P.t+ch-totalH;
+    var r2=Math.min(5,bw/3);
+
+    rrect(ctx,x,by+profH,bw,prinH+r2,0,r2);
+    ctx.fillStyle=purple; ctx.fill();
+
+    var barGrad=ctx.createLinearGradient(0,by,0,by+profH);
+    barGrad.addColorStop(0,dark?'#34d399':'#059669');
+    barGrad.addColorStop(1,green);
+    rrect(ctx,x,by,bw,profH,r2,0);
+    ctx.fillStyle=barGrad; ctx.fill();
+
+    if(bw>20){
+      ctx.fillStyle=dark?'rgba(255,255,255,0.5)':'rgba(0,0,0,0.4)';
+      ctx.font='bold 9px -apple-system,sans-serif'; ctx.textAlign='center';
+      ctx.fillText(fmtK(d.bals[i]),cx2,by-4);
+    }
+
+    ctx.fillStyle=labelC; ctx.font='10px -apple-system,sans-serif'; ctx.textAlign='center';
+    if(n<=12||i%Math.ceil(n/8)===0) ctx.fillText(d.labels[i]||('Y'+(i+1)),cx2,H-8);
+  }
+
+  var tt=document.getElementById('tipBar');
+  var cumPs=[]; var cp2=0;
+  d.profs.forEach(function(p){cp2+=p;cumPs.push(cp2);});
+  function showBar(ex){
+    var rect=cv.getBoundingClientRect();
+    var mx=ex-rect.left;
+    var idx=Math.min(n-1,Math.max(0,Math.floor((mx-P.l)/gap)));
+    var prin=d.bals[idx]-cumPs[idx];
+    document.getElementById('tb-yr').textContent=d.labels[idx]||('Y'+(idx+1));
+    document.getElementById('tb-prin').textContent='SAR '+fmtK(prin);
+    document.getElementById('tb-earn').textContent='+'+fmtK(cumPs[idx]);
+    document.getElementById('tb-tot').textContent='SAR '+fmtK(d.bals[idx]);
+    var cx3=P.l+gap*idx+gap/2;
+    tt.style.left=cx3+'px'; tt.style.top='14px';
+    tt.classList.add('on');
+  }
+  cv.addEventListener('mousemove',function(e){showBar(e.clientX);});
+  cv.addEventListener('mouseleave',function(){tt.classList.remove('on');});
+  cv.addEventListener('touchmove',function(e){e.preventDefault();showBar(e.touches[0].clientX);},{passive:false});
+  cv.addEventListener('touchend',function(){tt.classList.remove('on');});
+}
+
+function rrect(ctx,x,y,w,h,tr,br){
+  if(h<=0)return;
+  var mr=Math.min(tr,br,w/2,Math.abs(h)/2);
+  var tR=tr?mr:0, bR=br?mr:0;
+  ctx.beginPath();
+  ctx.moveTo(x+tR,y);
+  ctx.lineTo(x+w-tR,y); if(tR)ctx.quadraticCurveTo(x+w,y,x+w,y+tR); else ctx.lineTo(x+w,y);
+  ctx.lineTo(x+w,y+h-bR); if(bR)ctx.quadraticCurveTo(x+w,y+h,x+w-bR,y+h); else ctx.lineTo(x+w,y+h);
+  ctx.lineTo(x+bR,y+h); if(bR)ctx.quadraticCurveTo(x,y+h,x,y+h-bR); else ctx.lineTo(x,y+h);
+  ctx.lineTo(x,y+tR); if(tR)ctx.quadraticCurveTo(x,y,x+tR,y); else ctx.lineTo(x,y);
+  ctx.closePath();
+}
+
+/* ─── AREA TOOLTIP ─── */
+function setupTip(cv,tt,n,X,Y,d,cfg){
+  function show(ex){
+    var r=cv.getBoundingClientRect(), mx=ex-r.left;
+    var ci=0,md=Infinity;
+    for(var i=0;i<n;i++){var dx=Math.abs(X(i)-mx);if(dx<md){md=dx;ci=i;}}
+    if(md>50){tt.classList.remove('on');return;}
+    document.getElementById(cfg.yr).textContent=d.labels[ci]||('Y'+(ci+1));
+    cfg.rows.forEach(function(row){document.getElementById(row.val).textContent=row.fn(ci);});
+    tt.style.left=X(ci)+'px';
+    tt.style.top=(Y(d.bals[ci])-70)+'px';
+    tt.classList.add('on');
+  }
+  cv.addEventListener('mousemove',function(e){show(e.clientX);});
+  cv.addEventListener('mouseleave',function(){tt.classList.remove('on');});
+  cv.addEventListener('touchmove',function(e){e.preventDefault();show(e.touches[0].clientX);},{passive:false});
+  cv.addEventListener('touchend',function(){tt.classList.remove('on');});
+}
+
+/* ─── DONUT CHART ─── */
+function drawDonut(d){
+  var cv=document.getElementById('cvDonut');
+  var dpr=window.devicePixelRatio||1;
+  cv.width=130*dpr; cv.height=130*dpr;
+  cv.style.width='130px'; cv.style.height='130px';
+  var ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
+  var dark=isDark();
+  var cx=65,cy=65,r=56,inner=38,lw=(r-inner)*2;
+  var profP=d.tp/d.final;
+  var sa=-Math.PI/2;
+  ctx.clearRect(0,0,130,130);
+
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.strokeStyle=dark?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.07)';
+  ctx.lineWidth=lw; ctx.stroke();
+
+  var pe=sa+( (1-profP)*Math.PI*2 );
+  ctx.beginPath(); ctx.arc(cx,cy,r,sa,pe);
+  ctx.strokeStyle=dark?'#8B7FFF':'#6C63FF';
+  ctx.lineWidth=lw; ctx.lineCap='butt'; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(cx,cy,r,pe,sa+Math.PI*2);
+  ctx.strokeStyle=dark?'#30D158':'#1AAF44';
+  ctx.lineWidth=lw; ctx.stroke();
+}
+
+/* ─── INIT ─── */
+updateSlider(4.3);
+</script>
+
+</body>
+</html>
